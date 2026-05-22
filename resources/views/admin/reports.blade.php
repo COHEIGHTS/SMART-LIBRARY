@@ -32,56 +32,32 @@
         <!-- Analytics Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
-            <!-- Total Books -->
             <div class="bg-white rounded-2xl shadow p-6">
-
-                <p class="text-gray-500">
-                    Total Books
-                </p>
-
+                <p class="text-gray-500">Total Books</p>
                 <h2 class="text-5xl font-bold text-indigo-600 mt-3">
                     {{ $totalBooks }}
                 </h2>
-
             </div>
 
-            <!-- Total Students -->
             <div class="bg-white rounded-2xl shadow p-6">
-
-                <p class="text-gray-500">
-                    Registered Students
-                </p>
-
+                <p class="text-gray-500">Registered Students</p>
                 <h2 class="text-5xl font-bold text-green-600 mt-3">
                     {{ $totalStudents }}
                 </h2>
-
             </div>
 
-            <!-- Borrowed Books -->
             <div class="bg-white rounded-2xl shadow p-6">
-
-                <p class="text-gray-500">
-                    Approved Borrowings
-                </p>
-
+                <p class="text-gray-500">Approved Borrowings</p>
                 <h2 class="text-5xl font-bold text-yellow-500 mt-3">
                     {{ $approvedBorrowings }}
                 </h2>
-
             </div>
 
-            <!-- Pending Requests -->
             <div class="bg-white rounded-2xl shadow p-6">
-
-                <p class="text-gray-500">
-                    Pending Requests
-                </p>
-
+                <p class="text-gray-500">Pending Requests</p>
                 <h2 class="text-5xl font-bold text-red-500 mt-3">
                     {{ $pendingBorrowings }}
                 </h2>
-
             </div>
 
         </div>
@@ -89,26 +65,18 @@
         <!-- Charts -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            <!-- Borrow Status Chart -->
             <div class="bg-white rounded-2xl shadow p-6">
-
                 <h3 class="text-2xl font-bold text-gray-800 mb-6">
                     Borrowing Status
                 </h3>
-
                 <canvas id="borrowChart"></canvas>
-
             </div>
 
-            <!-- Books Availability -->
             <div class="bg-white rounded-2xl shadow p-6">
-
                 <h3 class="text-2xl font-bold text-gray-800 mb-6">
                     Book Availability
                 </h3>
-
                 <canvas id="booksChart"></canvas>
-
             </div>
 
         </div>
@@ -123,7 +91,10 @@
                 </h3>
 
                 <span class="bg-indigo-100 text-indigo-700 px-4 py-2 rounded-xl">
-                    {{ $recentBorrowings->count() }} Requests
+
+                    {{-- FIX: SAFE PAGINATION COUNT --}}
+                    {{ $recentBorrowings->total() ?? $recentBorrowings->count() }} Requests
+
                 </span>
 
             </div>
@@ -135,12 +106,10 @@
                     <thead class="bg-gray-100">
 
                         <tr>
-
                             <th class="text-left px-6 py-4">Student</th>
                             <th class="text-left px-6 py-4">Book</th>
                             <th class="text-left px-6 py-4">Date & Time</th>
                             <th class="text-left px-6 py-4">Status</th>
-
                         </tr>
 
                     </thead>
@@ -151,17 +120,14 @@
 
                             <tr class="border-t hover:bg-gray-50">
 
-                                <!-- Student -->
                                 <td class="px-6 py-4 font-medium text-gray-700">
                                     {{ $borrow->user->name }}
                                 </td>
 
-                                <!-- Book -->
                                 <td class="px-6 py-4 text-gray-700">
                                     {{ $borrow->book->title }}
                                 </td>
 
-                                <!-- Date + Timestamp -->
                                 <td class="px-6 py-4 text-gray-600">
 
                                     <div class="flex flex-col">
@@ -178,7 +144,6 @@
 
                                 </td>
 
-                                <!-- Status -->
                                 <td class="px-6 py-4">
 
                                     @if($borrow->status == 'approved')
@@ -208,14 +173,9 @@
                         @empty
 
                             <tr>
-
-                                <td colspan="4"
-                                    class="text-center py-10 text-gray-500">
-
+                                <td colspan="4" class="text-center py-10 text-gray-500">
                                     No borrowings found.
-
                                 </td>
-
                             </tr>
 
                         @endforelse
@@ -223,6 +183,13 @@
                     </tbody>
 
                 </table>
+
+            </div>
+
+            <!-- PAGINATION -->
+            <div class="mt-6 flex justify-center">
+
+                {{ $recentBorrowings->links() }}
 
             </div>
 
@@ -235,7 +202,6 @@
 
     <script>
 
-        // Borrowing Status Chart
         const borrowCtx = document.getElementById('borrowChart');
 
         new Chart(borrowCtx, {
@@ -266,7 +232,6 @@
 
         });
 
-        // Books Availability Chart
         const booksCtx = document.getElementById('booksChart');
 
         new Chart(booksCtx, {

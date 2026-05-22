@@ -14,7 +14,10 @@
             </h2>
 
             <div class="bg-indigo-100 text-indigo-700 px-4 py-2 rounded-xl font-semibold">
-                Total Students: {{ $students->count() }}
+
+                Total Students:
+                {{ $students->total() }}
+
             </div>
 
         </div>
@@ -90,6 +93,13 @@
                 </tbody>
 
             </table>
+
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-4">
+
+            {{ $students->links() }}
 
         </div>
 

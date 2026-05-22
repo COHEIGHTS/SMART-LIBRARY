@@ -109,6 +109,13 @@
 
         </div>
 
+        <!-- ✅ PAGINATION ADDED HERE -->
+        <div class="mt-6 flex justify-center">
+
+            {{ $books->links() }}
+
+        </div>
+
     </div>
 
 </x-admin-layout>
