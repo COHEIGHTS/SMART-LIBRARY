@@ -60,13 +60,13 @@
                     <div>
 
                         <h3 class="text-lg font-bold text-gray-800">
-                            {{ $borrow->book->title }}
+                            {{ $borrow->book->title ?? 'Deleted Book' }}
                         </h3>
 
                         <p class="text-gray-500 text-sm mt-1">
                             Author:
                             <span class="font-medium">
-                                {{ $borrow->book->author }}
+                                {{ $borrow->book->author ?? 'N/A' }}
                             </span>
                         </p>
 

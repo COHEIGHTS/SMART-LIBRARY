@@ -29,6 +29,14 @@
 
         @endif
 
+        @if(session('error'))
+
+            <div class="bg-red-100 text-red-700 p-4 rounded-xl mb-5">
+                {{ session('error') }}
+            </div>
+
+        @endif
+
         <div class="overflow-x-auto">
 
             <table class="w-full">

@@ -13,6 +13,13 @@
             </div>
         @endif
 
+        <!-- Error Message -->
+        @if(session('error'))
+            <div class="mb-5 bg-red-100 text-red-700 px-4 py-3 rounded-xl">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <!-- Validation Errors -->
         @if($errors->any())
             <div class="mb-5 bg-red-100 text-red-700 px-4 py-3 rounded-xl">

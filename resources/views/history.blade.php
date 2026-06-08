@@ -33,18 +33,18 @@
 
                             <h3 class="font-semibold text-lg text-gray-800">
 
-                                {{ $record->book->title }}
+                                {{ $record->book->title ?? 'Deleted Book' }}
 
                             </h3>
 
                             <p class="text-sm text-gray-500 mt-1">
                                 Author:
-                                {{ $record->book->author }}
+                                {{ $record->book->author ?? 'N/A' }}
                             </p>
 
                             <p class="text-sm text-gray-500">
                                 Category:
-                                {{ $record->book->category }}
+                                {{ $record->book->category ?? 'N/A' }}
                             </p>
 
                         </div>

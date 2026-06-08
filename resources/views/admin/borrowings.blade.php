@@ -138,11 +138,11 @@
                                 <td class="px-6 py-5">
 
                                     <div class="font-semibold text-gray-800">
-                                        {{ $borrow->user->name }}
+                                        {{ $borrow->user->name ?? 'Deleted User' }}
                                     </div>
 
                                     <div class="text-sm text-gray-500 mt-1">
-                                        {{ $borrow->user->email }}
+                                        {{ $borrow->user->email ?? 'N/A' }}
                                     </div>
 
                                 </td>
@@ -151,11 +151,11 @@
                                 <td class="px-6 py-5">
 
                                     <div class="font-semibold text-gray-700">
-                                        {{ $borrow->book->title }}
+                                        {{ $borrow->book->title ?? 'Deleted Book' }}
                                     </div>
 
                                     <div class="text-sm text-gray-500 mt-1">
-                                        {{ $borrow->book->author }}
+                                        {{ $borrow->book->author ?? 'N/A' }}
                                     </div>
 
                                 </td>

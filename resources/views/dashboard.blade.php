@@ -126,7 +126,7 @@
 
                                 <!-- Book -->
                                 <td class="px-6 py-4 font-medium text-gray-800">
-                                    {{ $borrow->book->title }}
+                                    {{ $borrow->book->title ?? 'Deleted Book' }}
                                 </td>
 
                                 <!-- Date -->

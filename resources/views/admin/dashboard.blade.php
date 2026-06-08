@@ -118,11 +118,11 @@
                             <tr class="border-t hover:bg-gray-50">
 
                                 <td class="px-6 py-4">
-                                    {{ $borrow->user->name }}
+                                    {{ $borrow->user->name ?? 'Deleted User' }}
                                 </td>
 
                                 <td class="px-6 py-4">
-                                    {{ $borrow->book->title }}
+                                    {{ $borrow->book->title ?? 'Deleted Book' }}
                                 </td>
 
                                 <td class="px-6 py-4">

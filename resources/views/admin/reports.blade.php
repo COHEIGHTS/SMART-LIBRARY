@@ -29,6 +29,12 @@
 
         </div>
 
+        @if(session('error'))
+            <div class="bg-red-100 border border-red-200 text-red-700 px-5 py-4 rounded-2xl">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <!-- Analytics Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
@@ -121,11 +127,11 @@
                             <tr class="border-t hover:bg-gray-50">
 
                                 <td class="px-6 py-4 font-medium text-gray-700">
-                                    {{ $borrow->user->name }}
+                                    {{ $borrow->user->name ?? 'Deleted User' }}
                                 </td>
 
                                 <td class="px-6 py-4 text-gray-700">
-                                    {{ $borrow->book->title }}
+                                    {{ $borrow->book->title ?? 'Deleted Book' }}
                                 </td>
 
                                 <td class="px-6 py-4 text-gray-600">

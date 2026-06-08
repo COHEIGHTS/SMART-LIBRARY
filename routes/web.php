@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\BookController;
@@ -257,11 +258,27 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
 
     Route::get('/reports/download', function () {
 
-        $pdf = Pdf::loadView('admin.report-pdf', [
-            'borrowings' => Borrow::with(['user','book'])->latest()->get(),
-        ]);
+        try {
+            $pdf = Pdf::loadView('admin.report-pdf', [
+                'borrowings' => Borrow::with(['user','book'])->latest()->get(),
+                'totalBooks' => Book::count(),
+                'totalStudents' => User::where('role','student')->count(),
+                'approvedBorrowings' => Borrow::where('status','approved')->count(),
+                'pendingBorrowings' => Borrow::where('status','pending')->count(),
+                'rejectedBorrowings' => Borrow::where('status','rejected')->count(),
+                'availableBooks' => Book::sum('available'),
+                'borrowedBooks' => Borrow::where('status','approved')->count(),
+            ]);
 
-        return $pdf->download('library-report.pdf');
+            return $pdf->download('library-report.pdf');
+        } catch (\Exception $e) {
+            Log::error('Failed to generate PDF report', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('admin.reports')
+                ->with('error', 'Failed to generate report. Please try again.');
+        }
 
     })->name('admin.reports.download');
 
