@@ -51,33 +51,7 @@
 
                         <!-- Status -->
                         <div>
-
-                            @if($record->status == 'approved')
-
-                                <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
-                                    Approved
-                                </span>
-
-                            @elseif($record->status == 'pending')
-
-                                <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm">
-                                    Pending
-                                </span>
-
-                            @elseif($record->status == 'returned')
-
-                                <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm">
-                                    Returned
-                                </span>
-
-                            @elseif($record->status == 'rejected')
-
-                                <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm">
-                                    Rejected
-                                </span>
-
-                            @endif
-
+                            <x-status-badge :status="$record->status" />
                         </div>
 
                     </div>
