@@ -41,22 +41,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         $studentId = auth()->id();
 
         return view('dashboard', [
-            'borrowedBooks' => Borrow::where('user_id', $studentId)
+            'borrowedBooks' => Borrow::forUser($studentId)
                 ->where('status', 'approved')
                 ->count(),
 
-            'returnedBooks' => Borrow::where('user_id', $studentId)
+            'returnedBooks' => Borrow::forUser($studentId)
                 ->where('status', 'returned')
                 ->count(),
 
-            'pendingRequests' => Borrow::where('user_id', $studentId)
+            'pendingRequests' => Borrow::forUser($studentId)
                 ->whereIn('status', ['pending', 'return_pending'])
                 ->count(),
 
             'availableBooks' => Book::sum('available'),
 
             'recentBorrowings' => Borrow::with('book')
-                ->where('user_id', $studentId)
+                ->forUser($studentId)
                 ->latest()
                 ->paginate(5),
         ]);
@@ -83,7 +83,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return view('borrowed-books', [
             'borrowings' => Borrow::with('book')
-                ->where('user_id', auth()->id())
+                ->forUser(auth()->id())
                 ->latest()
                 ->paginate(5),
         ]);
@@ -100,7 +100,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return view('history', [
             'history' => Borrow::with('book')
-                ->where('user_id', auth()->id())
+                ->forUser(auth()->id())
                 ->latest()
                 ->paginate(5),
         ]);
@@ -117,7 +117,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return view('notifications', [
             'notifications' => Borrow::with('book')
-                ->where('user_id', auth()->id())
+                ->forUser(auth()->id())
                 ->latest()
                 ->paginate(10),
         ]);
@@ -164,7 +164,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
         return view('admin.dashboard', [
             'totalBooks' => Book::count(),
             'totalStudents' => User::where('role', 'student')->count(),
-            'borrowRequests' => Borrow::where('status', 'pending')->count(),
+            'borrowRequests' => Borrow::pending()->count(),
             'returnRequests' => Borrow::where('status', 'return_pending')->count(),
             'returnedBooks' => Borrow::where('status', 'returned')->count(),
 
@@ -237,7 +237,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->group(function () {
             'totalBooks' => Book::count(),
             'totalStudents' => User::where('role','student')->count(),
             'approvedBorrowings' => Borrow::where('status','approved')->count(),
-            'pendingBorrowings' => Borrow::where('status','pending')->count(),
+            'pendingBorrowings' => Borrow::pending()->count(),
             'rejectedBorrowings' => Borrow::where('status','rejected')->count(),
             'availableBooks' => Book::sum('available'),
             'borrowedBooks' => Borrow::where('status','approved')->count(),

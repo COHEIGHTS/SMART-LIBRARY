@@ -30,27 +30,7 @@
 
         </div>
 
-        <!-- Success Message -->
-        @if(session('success'))
-
-            <div class="bg-green-100 border border-green-200 text-green-700 px-5 py-4 rounded-2xl">
-
-                {{ session('success') }}
-
-            </div>
-
-        @endif
-
-        <!-- Error Message -->
-        @if(session('error'))
-
-            <div class="bg-red-100 border border-red-200 text-red-700 px-5 py-4 rounded-2xl">
-
-                {{ session('error') }}
-
-            </div>
-
-        @endif
+        <x-flash-messages />
 
         <!-- Table -->
         <div class="bg-white rounded-3xl shadow-lg overflow-hidden">
@@ -108,28 +88,8 @@
                         @forelse($borrowings as $borrow)
 
                             @php
-
-                                $lateDays = 0;
-
-                                $penalty = 0;
-
-                                if (
-                                    in_array($borrow->status, ['approved', 'return_pending'])
-                                    && $borrow->due_date
-                                ) {
-
-                                    $dueDate = \Carbon\Carbon::parse($borrow->due_date);
-
-                                    if (now()->greaterThan($dueDate)) {
-
-                                        $lateDays = (int) $dueDate->diffInDays(now());
-
-                                        $penalty = $lateDays * 150;
-
-                                    }
-
-                                }
-
+                                $lateDays = $borrow->late_days;
+                                $penalty = $borrow->penalty;
                             @endphp
 
                             <tr class="border-t hover:bg-gray-50 transition">
@@ -263,49 +223,7 @@
 
                                 <!-- Status -->
                                 <td class="px-6 py-5">
-
-                                    @if($borrow->status == 'pending')
-
-                                        <span class="bg-yellow-100 text-yellow-700 px-4 py-2 rounded-full text-sm font-medium">
-
-                                            Pending
-
-                                        </span>
-
-                                    @elseif($borrow->status == 'approved')
-
-                                        <span class="bg-green-100 text-green-700 px-4 py-2 rounded-full text-sm font-medium">
-
-                                            Borrowed
-
-                                        </span>
-
-                                    @elseif($borrow->status == 'return_pending')
-
-                                        <span class="bg-orange-100 text-orange-700 px-4 py-2 rounded-full text-sm font-medium">
-
-                                            Return Pending
-
-                                        </span>
-
-                                    @elseif($borrow->status == 'returned')
-
-                                        <span class="bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-medium">
-
-                                            Returned
-
-                                        </span>
-
-                                    @elseif($borrow->status == 'rejected')
-
-                                        <span class="bg-red-100 text-red-700 px-4 py-2 rounded-full text-sm font-medium">
-
-                                            Rejected
-
-                                        </span>
-
-                                    @endif
-
+                                    <x-status-badge :status="$borrow->status" />
                                 </td>
 
                                 <!-- Actions -->

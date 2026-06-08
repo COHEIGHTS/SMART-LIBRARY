@@ -145,27 +145,7 @@
                                 </td>
 
                                 <td class="px-6 py-4">
-
-                                    @if($borrow->status == 'approved')
-
-                                        <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
-                                            Approved
-                                        </span>
-
-                                    @elseif($borrow->status == 'pending')
-
-                                        <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm">
-                                            Pending
-                                        </span>
-
-                                    @else
-
-                                        <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm">
-                                            Rejected
-                                        </span>
-
-                                    @endif
-
+                                    <x-status-badge :status="$borrow->status" />
                                 </td>
 
                             </tr>

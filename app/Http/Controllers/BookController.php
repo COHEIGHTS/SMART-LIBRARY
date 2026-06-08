@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Book;
 use App\Models\Borrow;
-use Carbon\Carbon;
+use App\Services\PenaltyService;
 
 class BookController extends Controller
 {
@@ -17,15 +17,7 @@ class BookController extends Controller
 
     public function studentBooks(Request $request)
     {
-        $search = $request->search;
-
-        $books = Book::when($search, function ($query) use ($search) {
-
-                $query->where('title', 'like', "%{$search}%")
-                    ->orWhere('author', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%");
-
-            })
+        $books = Book::search($request->search)
             ->latest()
             ->paginate(8);
 
@@ -42,35 +34,22 @@ class BookController extends Controller
     {
         $book = Book::findOrFail($id);
 
-        /*
-        |--------------------------------------------------------------------------
-        | CHECK AVAILABILITY
-        |--------------------------------------------------------------------------
-        */
-
         if ($book->available <= 0) {
-
             return redirect()->back()
                 ->with('error', 'Book unavailable.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | PREVENT DUPLICATE REQUEST
-        |--------------------------------------------------------------------------
-        */
-
-        $existingRequest = Borrow::where('user_id', auth()->id())
-            ->where('book_id', $book->id)
-            ->whereIn('status', [
-                'pending',
-                'approved',
-                'return_pending'
-            ])
+        $existingRequest = Borrow::forUser(auth()->id())
+            ->forBook($book->id)
+            ->active()
+            ->orWhere(function ($query) use ($book) {
+                $query->where('user_id', auth()->id())
+                    ->where('book_id', $book->id)
+                    ->where('status', 'pending');
+            })
             ->first();
 
         if ($existingRequest) {
-
             return redirect()->back()
                 ->with(
                     'error',
@@ -78,19 +57,11 @@ class BookController extends Controller
                 );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | CREATE BORROW REQUEST
-        |--------------------------------------------------------------------------
-        */
-
         Borrow::create([
-
             'user_id' => auth()->id(),
             'book_id' => $book->id,
             'borrow_date' => now(),
             'status' => 'pending',
-
         ]);
 
         return redirect()->back()
@@ -110,26 +81,12 @@ class BookController extends Controller
     {
         $borrow = Borrow::findOrFail($id);
 
-        /*
-        |--------------------------------------------------------------------------
-        | ENSURE OWNER
-        |--------------------------------------------------------------------------
-        */
-
         if ($borrow->user_id != auth()->id()) {
-
             return redirect()->back()
                 ->with('error', 'Unauthorized action.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | ONLY APPROVED BOOKS CAN BE RETURNED
-        |--------------------------------------------------------------------------
-        */
-
         if ($borrow->status !== 'approved') {
-
             return redirect()->back()
                 ->with(
                     'error',
@@ -137,16 +94,8 @@ class BookController extends Controller
                 );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | SEND RETURN REQUEST
-        |--------------------------------------------------------------------------
-        */
-
         $borrow->update([
-
             'status' => 'return_pending',
-
         ]);
 
         return redirect()->back()
@@ -164,16 +113,7 @@ class BookController extends Controller
 
     public function index(Request $request)
     {
-        $search = $request->search;
-
-        $books = Book::when($search, function ($query) use ($search) {
-
-                $query->where('title', 'like', "%{$search}%")
-                    ->orWhere('author', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%")
-                    ->orWhere('book_id', 'like', "%{$search}%");
-
-            })
+        $books = Book::search($request->search, includeBookId: true)
             ->latest()
             ->paginate(8);
 
@@ -200,18 +140,15 @@ class BookController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-
             'book_id' => 'required|unique:books',
             'title' => 'required',
             'author' => 'required',
             'category' => 'required',
             'quantity' => 'required|integer|min:1',
             'description' => 'required',
-
         ]);
 
         Book::create([
-
             'book_id' => $request->book_id,
             'title' => $request->title,
             'author' => $request->author,
@@ -219,7 +156,6 @@ class BookController extends Controller
             'quantity' => $request->quantity,
             'available' => $request->quantity,
             'description' => $request->description,
-
         ]);
 
         return redirect()
@@ -251,42 +187,19 @@ class BookController extends Controller
         $book = Book::findOrFail($id);
 
         $request->validate([
-
             'book_id' => 'required',
             'title' => 'required',
             'author' => 'required',
             'category' => 'required',
             'quantity' => 'required|integer|min:1',
             'description' => 'required',
-
         ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | CALCULATE ACTIVE BORROWED COPIES
-        |--------------------------------------------------------------------------
-        */
-
-        $activeBorrowedCopies = Borrow::where('book_id', $book->id)
-            ->whereIn('status', ['approved', 'return_pending'])
-            ->count();
-
-        /*
-        |--------------------------------------------------------------------------
-        | NEW QUANTITY
-        |--------------------------------------------------------------------------
-        */
+        $activeBorrowedCopies = Borrow::activeBorrowCountForBook($book->id);
 
         $newQuantity = (int) $request->quantity;
 
-        /*
-        |--------------------------------------------------------------------------
-        | PREVENT INVALID QUANTITY
-        |--------------------------------------------------------------------------
-        */
-
         if ($newQuantity < $activeBorrowedCopies) {
-
             return redirect()->back()
                 ->with(
                     'error',
@@ -294,22 +207,9 @@ class BookController extends Controller
                 );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | CALCULATE AVAILABLE COPIES
-        |--------------------------------------------------------------------------
-        */
-
         $newAvailable = $newQuantity - $activeBorrowedCopies;
 
-        /*
-        |--------------------------------------------------------------------------
-        | UPDATE BOOK
-        |--------------------------------------------------------------------------
-        */
-
         $book->update([
-
             'book_id' => $request->book_id,
             'title' => $request->title,
             'author' => $request->author,
@@ -317,7 +217,6 @@ class BookController extends Controller
             'quantity' => $newQuantity,
             'available' => $newAvailable,
             'description' => $request->description,
-
         ]);
 
         return redirect()
@@ -335,18 +234,9 @@ class BookController extends Controller
     {
         $book = Book::findOrFail($id);
 
-        /*
-        |--------------------------------------------------------------------------
-        | PREVENT DELETE IF ACTIVE BORROWS EXIST
-        |--------------------------------------------------------------------------
-        */
-
-        $activeBorrows = Borrow::where('book_id', $book->id)
-            ->whereIn('status', ['approved', 'return_pending'])
-            ->count();
+        $activeBorrows = Borrow::activeBorrowCountForBook($book->id);
 
         if ($activeBorrows > 0) {
-
             return redirect()->back()
                 ->with(
                     'error',
@@ -373,53 +263,11 @@ class BookController extends Controller
             ->latest()
             ->paginate(10);
 
-        /*
-        |--------------------------------------------------------------------------
-        | CALCULATE PENALTIES
-        |--------------------------------------------------------------------------
-        */
-
         foreach ($borrowings as $borrow) {
-
-            if (
-                in_array($borrow->status, ['approved', 'return_pending'])
-            ) {
-
-                $borrowDate = Carbon::parse($borrow->borrow_date);
-
-                $dueDate = $borrowDate->copy()->addDays(7);
-
-                $today = Carbon::now();
-
-                if ($today->gt($dueDate)) {
-
-                    $lateDays = $dueDate->diffInDays($today);
-
-                    $borrow->penalty = $lateDays * 150;
-
-                    $borrow->late_days = $lateDays;
-
-                    $borrow->due_date = $dueDate;
-
-                } else {
-
-                    $borrow->penalty = 0;
-
-                    $borrow->late_days = 0;
-
-                    $borrow->due_date = $dueDate;
-                }
-
-            } else {
-
-                $borrow->penalty = 0;
-
-                $borrow->late_days = 0;
-
-                $borrow->due_date = Carbon::parse(
-                    $borrow->borrow_date
-                )->addDays(7);
-            }
+            $penaltyData = PenaltyService::calculate($borrow);
+            $borrow->penalty = $penaltyData['penalty'];
+            $borrow->late_days = $penaltyData['late_days'];
+            $borrow->due_date = $penaltyData['due_date'];
         }
 
         return view('admin.borrowings', compact('borrowings'));
@@ -435,49 +283,21 @@ class BookController extends Controller
     {
         $borrow = Borrow::findOrFail($id);
 
-        /*
-        |--------------------------------------------------------------------------
-        | CHECK STATUS
-        |--------------------------------------------------------------------------
-        */
-
         if ($borrow->status !== 'pending') {
-
             return redirect()->back()
                 ->with('error', 'Request already processed.');
         }
 
         $book = $borrow->book;
 
-        /*
-        |--------------------------------------------------------------------------
-        | CHECK AVAILABILITY
-        |--------------------------------------------------------------------------
-        */
-
         if ($book->available <= 0) {
-
             return redirect()->back()
                 ->with('error', 'No available copies.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | APPROVE REQUEST
-        |--------------------------------------------------------------------------
-        */
-
         $borrow->update([
-
             'status' => 'approved',
-
         ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | REDUCE AVAILABLE COPIES
-        |--------------------------------------------------------------------------
-        */
 
         $book->decrement('available');
 
@@ -495,28 +315,13 @@ class BookController extends Controller
     {
         $borrow = Borrow::findOrFail($id);
 
-        /*
-        |--------------------------------------------------------------------------
-        | CHECK STATUS
-        |--------------------------------------------------------------------------
-        */
-
         if ($borrow->status !== 'pending') {
-
             return redirect()->back()
                 ->with('error', 'Request already processed.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | REJECT REQUEST
-        |--------------------------------------------------------------------------
-        */
-
         $borrow->update([
-
             'status' => 'rejected',
-
         ]);
 
         return redirect()->back()
@@ -533,58 +338,18 @@ class BookController extends Controller
     {
         $borrow = Borrow::findOrFail($id);
 
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE RETURN REQUEST
-        |--------------------------------------------------------------------------
-        */
-
         if ($borrow->status !== 'return_pending') {
-
             return redirect()->back()
                 ->with('error', 'Invalid return request.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | CALCULATE PENALTY
-        |--------------------------------------------------------------------------
-        */
-
-        $borrowDate = Carbon::parse($borrow->borrow_date);
-
-        $dueDate = $borrowDate->copy()->addDays(7);
-
-        $today = Carbon::now();
-
-        $penalty = 0;
-
-        if ($today->gt($dueDate)) {
-
-            $lateDays = $dueDate->diffInDays($today);
-
-            $penalty = $lateDays * 150;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | MARK AS RETURNED
-        |--------------------------------------------------------------------------
-        */
+        $penaltyData = PenaltyService::calculate($borrow);
 
         $borrow->update([
-
             'status' => 'returned',
             'return_date' => now(),
-            'penalty' => $penalty,
-
+            'penalty' => $penaltyData['penalty'],
         ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | INCREASE AVAILABLE COPIES
-        |--------------------------------------------------------------------------
-        */
 
         $borrow->book->increment('available');
 
@@ -605,28 +370,13 @@ class BookController extends Controller
     {
         $borrow = Borrow::findOrFail($id);
 
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE RETURN REQUEST
-        |--------------------------------------------------------------------------
-        */
-
         if ($borrow->status !== 'return_pending') {
-
             return redirect()->back()
                 ->with('error', 'Invalid return request.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | REVERT TO APPROVED
-        |--------------------------------------------------------------------------
-        */
-
         $borrow->update([
-
             'status' => 'approved',
-
         ]);
 
         return redirect()->back()
