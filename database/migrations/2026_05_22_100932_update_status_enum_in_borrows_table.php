@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -10,16 +12,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        DB::statement("
-            ALTER TABLE borrows
-            MODIFY status ENUM(
-                'pending',
-                'approved',
-                'return_pending',
-                'returned',
-                'rejected'
-            ) DEFAULT 'pending'
-        ");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("
+                ALTER TABLE borrows
+                MODIFY status ENUM(
+                    'pending',
+                    'approved',
+                    'return_pending',
+                    'returned',
+                    'rejected'
+                ) DEFAULT 'pending'
+            ");
+        } else {
+            Schema::table('borrows', function (Blueprint $table) {
+                $table->string('status')->default('pending')->change();
+            });
+        }
     }
 
     /**
@@ -27,13 +35,15 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("
-            ALTER TABLE borrows
-            MODIFY status ENUM(
-                'borrowed',
-                'returned',
-                'pending'
-            ) DEFAULT 'pending'
-        ");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("
+                ALTER TABLE borrows
+                MODIFY status ENUM(
+                    'borrowed',
+                    'returned',
+                    'pending'
+                ) DEFAULT 'pending'
+            ");
+        }
     }
 };
