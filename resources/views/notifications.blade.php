@@ -56,7 +56,7 @@
 
                         <p class="text-gray-500 text-sm mt-1">
                             Your request to borrow
-                            <strong>"{{ $notification->book->title }}"</strong>
+                            <strong>"{{ $notification->book->title ?? 'Deleted Book' }}"</strong>
                             has been approved.
                         </p>
 
@@ -69,7 +69,7 @@
 
                         <p class="text-gray-500 text-sm mt-1">
                             Your borrow request for
-                            <strong>"{{ $notification->book->title }}"</strong>
+                            <strong>"{{ $notification->book->title ?? 'Deleted Book' }}"</strong>
                             is awaiting admin approval.
                         </p>
 
@@ -82,7 +82,7 @@
 
                         <p class="text-gray-500 text-sm mt-1">
                             Your request for
-                            <strong>"{{ $notification->book->title }}"</strong>
+                            <strong>"{{ $notification->book->title ?? 'Deleted Book' }}"</strong>
                             was rejected.
                         </p>
 
@@ -95,7 +95,7 @@
 
                         <p class="text-gray-500 text-sm mt-1">
                             You returned
-                            <strong>"{{ $notification->book->title }}"</strong>
+                            <strong>"{{ $notification->book->title ?? 'Deleted Book' }}"</strong>
                             successfully.
                         </p>
 

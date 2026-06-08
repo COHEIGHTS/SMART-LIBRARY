@@ -90,9 +90,9 @@
 
                 <tr>
 
-                    <td>{{ $borrow->user->name }}</td>
+                    <td>{{ $borrow->user->name ?? 'Deleted User' }}</td>
 
-                    <td>{{ $borrow->book->title }}</td>
+                    <td>{{ $borrow->book->title ?? 'Deleted Book' }}</td>
 
                     <td>{{ $borrow->borrow_date }}</td>
 

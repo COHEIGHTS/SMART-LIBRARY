@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Models\Book;
 use App\Models\Borrow;
 use Carbon\Carbon;
@@ -84,14 +86,23 @@ class BookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        Borrow::create([
+        try {
+            Borrow::create([
+                'user_id' => auth()->id(),
+                'book_id' => $book->id,
+                'borrow_date' => now(),
+                'status' => 'pending',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to create borrow request', [
+                'user_id' => auth()->id(),
+                'book_id' => $book->id,
+                'error' => $e->getMessage(),
+            ]);
 
-            'user_id' => auth()->id(),
-            'book_id' => $book->id,
-            'borrow_date' => now(),
-            'status' => 'pending',
-
-        ]);
+            return redirect()->back()
+                ->with('error', 'Failed to submit borrow request. Please try again.');
+        }
 
         return redirect()->back()
             ->with(
@@ -143,11 +154,19 @@ class BookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $borrow->update([
+        try {
+            $borrow->update([
+                'status' => 'return_pending',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to submit return request', [
+                'borrow_id' => $borrow->id,
+                'error' => $e->getMessage(),
+            ]);
 
-            'status' => 'return_pending',
-
-        ]);
+            return redirect()->back()
+                ->with('error', 'Failed to submit return request. Please try again.');
+        }
 
         return redirect()->back()
             ->with(
@@ -210,17 +229,26 @@ class BookController extends Controller
 
         ]);
 
-        Book::create([
+        try {
+            Book::create([
+                'book_id' => $request->book_id,
+                'title' => $request->title,
+                'author' => $request->author,
+                'category' => $request->category,
+                'quantity' => $request->quantity,
+                'available' => $request->quantity,
+                'description' => $request->description,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to create book', [
+                'book_id' => $request->book_id,
+                'error' => $e->getMessage(),
+            ]);
 
-            'book_id' => $request->book_id,
-            'title' => $request->title,
-            'author' => $request->author,
-            'category' => $request->category,
-            'quantity' => $request->quantity,
-            'available' => $request->quantity,
-            'description' => $request->description,
-
-        ]);
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Failed to add book. Please try again.');
+        }
 
         return redirect()
             ->route('admin.books')
@@ -308,17 +336,26 @@ class BookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $book->update([
+        try {
+            $book->update([
+                'book_id' => $request->book_id,
+                'title' => $request->title,
+                'author' => $request->author,
+                'category' => $request->category,
+                'quantity' => $newQuantity,
+                'available' => $newAvailable,
+                'description' => $request->description,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to update book', [
+                'id' => $book->id,
+                'error' => $e->getMessage(),
+            ]);
 
-            'book_id' => $request->book_id,
-            'title' => $request->title,
-            'author' => $request->author,
-            'category' => $request->category,
-            'quantity' => $newQuantity,
-            'available' => $newAvailable,
-            'description' => $request->description,
-
-        ]);
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Failed to update book. Please try again.');
+        }
 
         return redirect()
             ->route('admin.books')
@@ -354,7 +391,23 @@ class BookController extends Controller
                 );
         }
 
-        $book->delete();
+        try {
+            DB::transaction(function () use ($book) {
+                $book->borrows()
+                    ->whereIn('status', ['pending', 'rejected'])
+                    ->delete();
+
+                $book->delete();
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to delete book', [
+                'id' => $book->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->back()
+                ->with('error', 'Failed to delete book. Please try again.');
+        }
 
         return redirect()
             ->route('admin.books')
@@ -467,19 +520,23 @@ class BookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $borrow->update([
+        try {
+            DB::transaction(function () use ($borrow, $book) {
+                $borrow->update([
+                    'status' => 'approved',
+                ]);
 
-            'status' => 'approved',
+                $book->decrement('available');
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to approve borrow request', [
+                'borrow_id' => $borrow->id,
+                'error' => $e->getMessage(),
+            ]);
 
-        ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | REDUCE AVAILABLE COPIES
-        |--------------------------------------------------------------------------
-        */
-
-        $book->decrement('available');
+            return redirect()->back()
+                ->with('error', 'Failed to approve borrow request. Please try again.');
+        }
 
         return redirect()->back()
             ->with('success', 'Borrow request approved.');
@@ -513,11 +570,19 @@ class BookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $borrow->update([
+        try {
+            $borrow->update([
+                'status' => 'rejected',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to reject borrow request', [
+                'borrow_id' => $borrow->id,
+                'error' => $e->getMessage(),
+            ]);
 
-            'status' => 'rejected',
-
-        ]);
+            return redirect()->back()
+                ->with('error', 'Failed to reject borrow request. Please try again.');
+        }
 
         return redirect()->back()
             ->with('success', 'Borrow request rejected.');
@@ -572,21 +637,25 @@ class BookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $borrow->update([
+        try {
+            DB::transaction(function () use ($borrow, $penalty) {
+                $borrow->update([
+                    'status' => 'returned',
+                    'return_date' => now(),
+                    'penalty' => $penalty,
+                ]);
 
-            'status' => 'returned',
-            'return_date' => now(),
-            'penalty' => $penalty,
+                $borrow->book->increment('available');
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to approve return', [
+                'borrow_id' => $borrow->id,
+                'error' => $e->getMessage(),
+            ]);
 
-        ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | INCREASE AVAILABLE COPIES
-        |--------------------------------------------------------------------------
-        */
-
-        $borrow->book->increment('available');
+            return redirect()->back()
+                ->with('error', 'Failed to approve return. Please try again.');
+        }
 
         return redirect()->back()
             ->with(
@@ -623,11 +692,19 @@ class BookController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $borrow->update([
+        try {
+            $borrow->update([
+                'status' => 'approved',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to reject return request', [
+                'borrow_id' => $borrow->id,
+                'error' => $e->getMessage(),
+            ]);
 
-            'status' => 'approved',
-
-        ]);
+            return redirect()->back()
+                ->with('error', 'Failed to reject return request. Please try again.');
+        }
 
         return redirect()->back()
             ->with(
